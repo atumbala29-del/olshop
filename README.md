@@ -1,49 +1,36 @@
 # Olshop POS
 
-POS satu outlet untuk jaringan lokal satu PC. UI responsif tanpa CDN, kasir berbasis barcode/SKU, inventori, shift, struk, retur penuh, dan laporan per tanggal. Dibangun di atas CodeIgniter 3.1.13 yang sudah ada di repo. Pembayaran QRIS/kartu/transfer dicatat manual, bukan diproses lewat payment gateway.
+POS satu outlet untuk PC lokal. UI responsif tanpa CDN, barcode/SKU, inventori, shift, struk, retur penuh, dan laporan per tanggal. Dibangun di atas CodeIgniter 3.1.13. Pembayaran QRIS/kartu/transfer dicatat manual, bukan diproses lewat payment gateway.
 
-## Pasang di Windows (VS Code / PowerShell)
+## Setup Windows / XAMPP
 
-**Kebutuhan:** PHP CLI 64-bit dengan `pdo_mysql` dan `mbstring`, MySQL 8 atau MariaDB 10.6+. Pakai `php --ini` dan `php -m` untuk cek konfigurasi dan ekstensi. Jika pakai XAMPP, jalankan MySQL dari panel XAMPP; bila `php` belum ada di PATH, gunakan `& C:\xampp\php\php.exe` sebagai ganti `php` (sesuaikan lokasi).
+**Kebutuhan:** PHP 64-bit dengan `pdo_mysql` dan `mbstring`, MySQL 8 atau MariaDB 10.6+. Model POS menggunakan PDO native dan mengambil pengaturan koneksi dari `application/config/database.php` (active group, host, port, database, username, password, charset; termasuk override environment CI jika tersedia). Tidak perlu `pos.local.php`.
 
-1. Di phpMyAdmin atau klien MySQL, buat database. Jalankan SQL berikut sebagai administrator, ganti placeholder password dengan password lokal yang kuat. Sesuaikan port jika bukan 3306.
-
-   ```sql
-   CREATE DATABASE olshop CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   CREATE USER 'olshop_app'@'127.0.0.1' IDENTIFIED BY '<password-lokal-lo>';
-   GRANT SELECT, INSERT, UPDATE ON olshop.* TO 'olshop_app'@'127.0.0.1';
-   ```
-
-2. Pilih database `olshop`, lalu import `application/sql/schema.sql` sebagai administrator (app user memang tidak punya izin DDL). Jika database `olshop` sudah berisi data, gunakan database baru untuk percobaan dan ubah DSN.
-3. Di root repo:
-
-   ```powershell
-   Copy-Item application/config/pos.example.php application/config/pos.local.php
-   ```
-
-   Isi `password` dan sesuaikan `dsn` di `application/config/pos.local.php`. File ini diabaikan Git; jangan tempel password ke chat atau commit.
-
-4. Buat akun. Nama tampilan dan password akan diminta di terminal; input password terlihat saat diketik dan tidak diteruskan sebagai argumen command line. Gunakan password berbeda, minimum 12 byte.
+1. Jalankan Apache dan MySQL di XAMPP. Buat database `olshop` di phpMyAdmin, lalu import `application/sql/schema.sql`. Jangan hapus schema/data yang sudah ada. Untuk akun DB yang baru, berikan SELECT, INSERT, UPDATE pada `olshop.*` (import schema sebagai administrator).
+2. Sesuaikan koneksi di `application/config/database.php`. Default lokal mengikuti konfigurasi XAMPP: `localhost:3306`, `root`, password kosong, `olshop`. Untuk password sungguhan gunakan environment variable `OLSHOP_DB_PASSWORD` pada server atau override config lokal yang diabaikan Git; jangan commit password. Variabel opsional lain: `OLSHOP_DB_HOST`, `OLSHOP_DB_PORT`, `OLSHOP_DB_USER`, `OLSHOP_DB_NAME`. App memerlukan PDO MySQL walaupun konfigurasi CI `dbdriver` masih `mysqli`.
+3. Di terminal VS Code, buat akun (cukup sekali per username):
 
    ```powershell
    $env:CI_ENV = 'production'
-   php index.php pos useradd admin admin
-   php index.php pos useradd kasir1 cashier
-   php -S 127.0.0.1:8080 dev-router.php
+   & C:\xampp\php\php.exe index.php pos useradd admin admin
+   & C:\xampp\php\php.exe index.php pos useradd kasir1 cashier
    ```
 
-5. Buka <http://127.0.0.1:8080/>. Login admin, tambah produk dan catat stok awal. Buka shift, lalu gunakan menu Kasir. **F2** fokus ke pencarian; scanner mode keyboard dengan akhiran Enter mencari kecocokan barcode/SKU.
+   Password diminta melalui terminal (input terlihat, 12–72 byte); tidak ada akun default. Jika PHP ada di PATH, gunakan `php`.
+4. Buka aplikasi. Jika folder repo `C:\xampp\htdocs\pospro`, buka `http://localhost/pospro/`. Base URL origin-relative mengikuti subfolder, port dan protokol browser tanpa hardcode host. Jika Apache belum digunakan, server alternatif: `php -S 127.0.0.1:8080 dev-router.php` dan buka `http://127.0.0.1:8080/`. Jangan pakai Apache dengan AllowOverride yang menonaktifkan proteksi `.htaccess` untuk application/system.
+5. Login admin, tambah produk dan catat stok awal. Buka shift, lalu gunakan menu Kasir. **F2** fokus ke pencarian; scanner mode keyboard dengan akhiran Enter mencari kecocokan barcode/SKU.
 
-Jika muncul layar setup/503, cek file `pos.local.php`, service/port MySQL, izin pengguna, dan ekstensi PHP. Jika login gagal dengan error DB, pastikan schema diimpor ke database yang dirujuk DSN.
+Jika muncul layar setup/503, cek service/port MySQL, izin akun, `database.php` dan ekstensi PHP. Jika login gagal dengan error DB, pastikan schema diimpor ke database yang dirujuk konfigurasi.
 
 ## Uji penerimaan lokal
 
 | Skenario | Hasil yang diharapkan |
 |---|---|
+| Buka aplikasi di `/pospro/`, root port 8080, dan subfolder lain | Redirect login, CSS, JS, dan form tetap di origin/subfolder yang benar |
 | Login kasir lalu buka URL `index.php/pos/products` | HTTP 403 |
 | Produk Rp25.000, stok 5; jual 2, diskon Rp5.000 dan bayar tunai Rp50.000 | Total Rp45.000, kembalian Rp5.000, stok 3, satu struk dan satu mutasi |
 | Kirim ulang payload dan kode checkout yang sama | Struk yang sama, stok tidak berkurang lagi |
-| Dua akun membeli satu stok terakhir lewat server PHP multi-worker | Hanya satu checkout berhasil, stok 0. `php -S` biasa di Windows tidak memverifikasi konkurensi karena single worker. |
+| Dua akun membeli satu stok terakhir lewat server PHP multi-worker | Hanya satu checkout berhasil, stok 0. `php -S` di Windows tidak memverifikasi konkurensi karena single worker. |
 | Harga/stok berubah sebelum checkout | Checkout ditolak; tidak ada penjualan, pembayaran, atau mutasi parsial |
 | Admin melakukan retur penuh pada transaksi tadi, dengan kas sistem mencukupi | Stok kembali 5; retur tercatat sekali dan kas sistem berkurang Rp45.000 |
 | Tutup shift dengan uang aktual berbeda | Selisih tercatat di riwayat shift |

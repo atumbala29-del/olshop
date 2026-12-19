@@ -7,15 +7,10 @@ class Pos_model extends CI_Model {
 
     public function __construct() {
         parent::__construct();
-        $local = APPPATH.'config/pos.local.php';
-        if (!is_file($local)) throw new RuntimeException('Konfigurasi lokal belum tersedia.');
-        $this->settings = require $local;
+        $this->settings = require APPPATH.'config/pos.example.php';
         date_default_timezone_set($this->settings['timezone']);
-        $this->pdo = new PDO($this->settings['dsn'], $this->settings['username'], $this->settings['password'], [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ]);
+        require_once APPPATH.'libraries/Pos_connection.php';
+        $this->pdo = Pos_connection::open();
         $this->run('SET time_zone = ?', [date('P')]);
     }
 

@@ -17,11 +17,11 @@ class Pos extends CI_Controller {
             $this->load->view('pos/setup');
             $this->output->_display(); exit;
         }
-        $this->config->set_item('base_url', $this->pos->settings['base_url']);
         if (is_cli()) return;
         $this->config->set_item('sess_cookie_name','olshop_session');
         $this->config->set_item('sess_regenerate_destroy',true);
-        $this->config->set_item('cookie_secure',strncmp($this->pos->settings['base_url'],'https://',8)===0);
+        $this->config->set_item('cookie_secure',is_https());
+        $this->config->set_item('cookie_path', $this->config->item('base_url'));
         $this->load->library('session');
         $this->token = $this->session->userdata('pos_csrf');
         if (!$this->token) {
