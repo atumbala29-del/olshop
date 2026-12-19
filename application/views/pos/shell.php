@@ -22,9 +22,10 @@ $groups = [
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous">
     <link rel="stylesheet" href="<?= $esc(base_url('assets/pos.css')) ?>">
     <link rel="stylesheet" href="<?= $esc(base_url('assets/pos-workbench.css')) ?>">
+    <?php if ($page === 'cashier'): ?><link rel="stylesheet" href="<?= $esc(base_url('assets/pos-register.css')) ?>"><?php endif; ?>
     <script src="<?= $esc(base_url('assets/pos.js')) ?>" defer></script>
 </head>
-<body class="workbench <?= $actor ? 'app-shell' : 'login-page' ?>">
+<body class="workbench <?= $actor ? 'app-shell' : 'login-page' ?><?= $page === 'cashier' ? ' terminal-page' : '' ?>">
 <?php if (!$actor): ?>
     <main class="panel signin">
         <div class="brand"><span class="brand-icon" aria-hidden="true">O</span><?= $esc($store) ?></div>
@@ -60,10 +61,12 @@ $groups = [
         </footer>
     </aside>
     <main class="workspace" id="main" tabindex="-1">
-        <header class="topbar no-print">
-            <time datetime="<?= $esc(date('Y-m-d')) ?>"><i class="fa-regular fa-calendar" aria-hidden="true"></i> <?= $esc(date('d/m/Y')) ?></time>
-            <a class="shift-link <?= $shift ? 'shift-open' : 'shift-closed' ?>" href="<?= $url('pos/shifts') ?>"><span class="dot" aria-hidden="true"></span><?= $shift ? 'Shift #'.$esc($shift['id']).' aktif' : 'Shift belum dibuka' ?></a>
-        </header>
+        <?php if ($page !== 'cashier'): ?>
+            <header class="topbar no-print">
+                <time datetime="<?= $esc(date('Y-m-d')) ?>"><i class="fa-regular fa-calendar" aria-hidden="true"></i> <?= $esc(date('d/m/Y')) ?></time>
+                <a class="shift-link <?= $shift ? 'shift-open' : 'shift-closed' ?>" href="<?= $url('pos/shifts') ?>"><span class="dot" aria-hidden="true"></span><?= $shift ? 'Shift #'.$esc($shift['id']).' aktif' : 'Shift belum dibuka' ?></a>
+            </header>
+        <?php endif; ?>
         <div class="content">
             <?php if ($notice): ?><div class="notice <?= $esc($notice[0]) ?> no-print" role="<?= $notice[0]==='error' ? 'alert' : 'status' ?>"><?= $esc($notice[1]) ?></div><?php endif; ?>
             <?php require __DIR__.'/pages/'.$page.'.php'; ?>
