@@ -4,6 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Pos extends CI_Controller {
     private $actor;
     private $token;
+    private $preferences;
 
     public function __construct() {
         parent::__construct();
@@ -41,9 +42,17 @@ class Pos extends CI_Controller {
         $token=$this->input->post('csrf');
         if (!is_string($token) || !$this->token || !hash_equals($this->token,$token)) show_error('Sesi formulir tidak valid. Muat ulang halaman.',403);
     }
+    private function preferences() {
+        if ($this->preferences===null) {
+            $this->load->model('Store_model','shop');
+            $this->preferences=$this->shop->preferences($this->pos->settings['store_name']);
+        }
+        return $this->preferences;
+    }
     private function render($page,$data=[]) {
+        $prefs=$this->preferences();
         $this->load->view('pos/shell',array_merge($data,[
-            'page'=>$page,'actor'=>$this->actor,'csrf'=>$this->token,'store'=>$this->pos->settings['store_name'],
+            'page'=>$page,'actor'=>$this->actor,'csrf'=>$this->token,'store'=>$prefs['store_name'],'prefs'=>$prefs,
             'shift'=>$this->actor ? $this->pos->shift($this->actor['id']) : null,
             'notice'=>$this->session->flashdata('pos_notice'),
         ]));
@@ -59,7 +68,7 @@ class Pos extends CI_Controller {
         redirect($back,'location',303);
     }
     public function login() {
-        if ($this->actor) redirect('pos');
+        if ($this->actor) redirect($this->actor['role']==='admin'?'pos/dashboard':'pos');
         if ($this->input->method()==='post') {
             $this->post();
             $until=(int)$this->session->userdata('pos_login_next');
@@ -70,7 +79,7 @@ class Pos extends CI_Controller {
                 $this->session->sess_regenerate(true);
                 $this->session->unset_userdata(['pos_login_next','pos_login_fail']);
                 $this->session->set_userdata(['pos_user'=>$u['id'],'pos_csrf'=>bin2hex(random_bytes(32))]);
-                redirect('pos','location',303);
+                redirect($u['role']==='admin'?'pos/dashboard':'pos','location',303);
             }
             $fail=min(10,1+(int)$this->session->userdata('pos_login_fail'));
             $this->session->set_userdata(['pos_login_fail'=>$fail,'pos_login_next'=>time()+min(30,$fail*2)]);
@@ -79,6 +88,35 @@ class Pos extends CI_Controller {
         $this->render('login');
     }
     public function logout() { $this->guard(); $this->post(); $this->session->sess_destroy(); redirect('pos/login','location',303); }
+    public function dashboard() {
+        $this->guard();
+        $prefs=$this->preferences();
+        $today=new DateTimeImmutable('today');
+        $from=$today->format('Y-m-d H:i:s');
+        $to=$today->modify('+1 day')->format('Y-m-d H:i:s');
+        $data=$this->shop->overview($this->actor,$prefs['low_stock']);
+        $data['stats']=$this->pos->stats($this->actor,$from,$to);
+        $data['recent']=array_slice($this->pos->sales($this->actor,$from,$to),0,5);
+        $this->render('dashboard',$data);
+    }
+    public function settings() {
+        $this->guard(true);
+        if ($this->input->method()==='get') { $this->render('settings'); return; }
+        $this->post();
+        $this->action('pos/settings',function() {
+            if (!$this->preferences()['ready']) throw new DomainException('Tabel pengaturan belum tersedia.');
+            $this->shop->savePreferences($this->input->post());
+        },'Pengaturan toko disimpan.');
+    }
+    public function profile() {
+        $this->guard();
+        if ($this->input->method()==='get') { $this->render('profile'); return; }
+        $this->post();
+        $this->action('pos/profile',function() {
+            $this->load->model('Store_model','shop');
+            $this->shop->renameUser($this->actor['id'],$this->input->post('name'));
+        },'Profil disimpan.');
+    }
     public function index() {
         $this->guard();
         $this->render('cashier',['products'=>$this->pos->products(),'key'=>bin2hex(random_bytes(16))]);
@@ -128,7 +166,8 @@ class Pos extends CI_Controller {
         if (!is_string($day) || !preg_match('/\A\d{4}-\d{2}-\d{2}\z/',$day)) show_error('Tanggal tidak valid.',400);
         $d=DateTimeImmutable::createFromFormat('!Y-m-d',$day);
         if (!$d || $d->format('Y-m-d')!==$day || $day<'2000-01-01' || $day>'2099-12-31') show_error('Tanggal tidak valid.',400);
-        return [$day,$d->format('Y-m-d H:i:s'),$d->modify('+1 day')->format('Y-m-d H:i:s')];
+        $from=$d->format('Y-m-d H:i:s'); $to=$d->modify('+1 day')->format('Y-m-d H:i:s');
+        return [$day,$from,$to];
     }
     public function reports() {
         $this->guard();
