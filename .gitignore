@@ -25,7 +25,6 @@ user_guide_src/cilexer/pycilexer.egg-info/*
 ## Sublime Text cache files
 *.tmlanguage.cache
 *.tmPreferences.cache
-*.tmPreferences.cache
 *.sublime-workspace
 *.sublime-project
 /tests/tests/
