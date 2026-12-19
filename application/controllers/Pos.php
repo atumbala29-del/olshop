@@ -9,7 +9,7 @@ class Pos extends CI_Controller {
         parent::__construct();
         $this->load->helper('url');
         $this->output->set_header('Cache-Control: no-store')->set_header('X-Content-Type-Options: nosniff')
-            ->set_header('Content-Security-Policy: default-src \'self\'; script-src \'self\'; style-src \'self\'; form-action \'self\'; frame-ancestors \'none\'; base-uri \'none\'');
+            ->set_header('Content-Security-Policy: default-src \'self\'; script-src \'self\'; style-src \'self\' https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css; font-src \'self\' https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/webfonts/; img-src \'self\' data:; form-action \'self\'; frame-ancestors \'none\'; base-uri \'none\'');
         try { $this->load->model('Pos_model', 'pos'); }
         catch (Throwable $e) {
             if (is_cli()) { fwrite(STDERR, "Konfigurasi MySQL tidak tersedia atau koneksi gagal. Baca README.md.\n"); exit(1); }
@@ -96,7 +96,11 @@ class Pos extends CI_Controller {
         $this->guard(true);
         $selected=$id ? $this->pos->product((int)$id) : null;
         if ($id && !$selected) show_404();
-        $this->render('products',['products'=>$this->pos->products(true),'selected'=>$selected,'moves'=>$this->pos->movements()]);
+        $this->render('products',['products'=>$this->pos->products(true),'selected'=>$selected]);
+    }
+    public function inventory() {
+        $this->guard(true);
+        $this->render('inventory',['products'=>$this->pos->products(true),'moves'=>$this->pos->movements()]);
     }
     public function save_product() {
         $this->guard(true); $this->post();
@@ -104,7 +108,7 @@ class Pos extends CI_Controller {
     }
     public function adjust() {
         $this->guard(true); $this->post();
-        $this->action('pos/products',function() { $this->pos->adjust($this->input->post('product'),$this->actor['id'],$this->input->post('delta'),$this->input->post('reason')); });
+        $this->action('pos/inventory',function() { $this->pos->adjust($this->input->post('product'),$this->actor['id'],$this->input->post('delta'),$this->input->post('reason')); });
     }
     public function shifts() {
         $this->guard(); $s=$this->pos->shift($this->actor['id']);
@@ -118,14 +122,27 @@ class Pos extends CI_Controller {
         $this->guard(); $this->post();
         $this->action('pos/shifts',function() { $this->pos->close_shift($this->actor['id'],$this->input->post('cash')); },'Shift ditutup.');
     }
-    public function reports() {
-        $this->guard();
+    private function dayRange() {
         $day=$this->input->get('day');
-        if (!is_string($day) || !preg_match('/\A\d{4}-\d{2}-\d{2}\z/',$day)) $day=date('Y-m-d');
+        if ($day===null || $day==='') $day=date('Y-m-d');
+        if (!is_string($day) || !preg_match('/\A\d{4}-\d{2}-\d{2}\z/',$day)) show_error('Tanggal tidak valid.',400);
         $d=DateTimeImmutable::createFromFormat('!Y-m-d',$day);
         if (!$d || $d->format('Y-m-d')!==$day || $day<'2000-01-01' || $day>'2099-12-31') show_error('Tanggal tidak valid.',400);
-        $from=$d->format('Y-m-d H:i:s'); $to=$d->modify('+1 day')->format('Y-m-d H:i:s');
-        $this->render('reports',['day'=>$day,'stats'=>$this->pos->stats($this->actor,$from,$to),'sales'=>$this->pos->sales($this->actor,$from,$to)]);
+        return [$day,$d->format('Y-m-d H:i:s'),$d->modify('+1 day')->format('Y-m-d H:i:s')];
+    }
+    public function reports() {
+        $this->guard();
+        [$day,$from,$to]=$this->dayRange();
+        $this->render('reports',['day'=>$day,'stats'=>$this->pos->stats($this->actor,$from,$to)]);
+    }
+    public function transactions() {
+        $this->guard();
+        [$day,$from,$to]=$this->dayRange();
+        $raw=$this->input->get('invoice');
+        $invoice=is_string($raw) ? trim($raw) : '';
+        if (($raw!==null && !is_string($raw)) || ($invoice!=='' && !preg_match('/\A(?:INV-)?[0-9]{1,16}\z/i',$invoice))) show_error('Nomor struk tidak valid.',400);
+        $sale=$invoice==='' ? null : $this->pos->receipt((int)preg_replace('/\AINV-/i','',$invoice),$this->actor);
+        $this->render('transactions',['day'=>$day,'invoice'=>$invoice,'sales'=>$invoice==='' ? $this->pos->sales($this->actor,$from,$to) : ($sale ? [$sale] : [])]);
     }
     public function receipt($id=0) {
         $this->guard(); $sale=$this->pos->receipt((int)$id,$this->actor);
