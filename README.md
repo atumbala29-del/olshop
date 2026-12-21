@@ -1,4 +1,4 @@
-# Olshop POS
+# POS System
 
 POS satu outlet untuk PC lokal. UI responsif tanpa CDN, barcode/SKU, inventori, shift, struk, retur penuh, dan laporan per tanggal. Dibangun di atas CodeIgniter 3.1.13. Pembayaran QRIS/kartu/transfer dicatat manual, bukan diproses lewat payment gateway.
 
@@ -7,7 +7,7 @@ POS satu outlet untuk PC lokal. UI responsif tanpa CDN, barcode/SKU, inventori, 
 **Kebutuhan:** PHP 64-bit dengan `pdo_mysql` dan `mbstring`, MySQL 8 atau MariaDB 10.6+. Model POS menggunakan PDO native dan mengambil pengaturan koneksi dari `application/config/database.php` (active group, host, port, database, username, password, charset; termasuk override environment CI jika tersedia). Tidak perlu `pos.local.php`.
 
 1. Jalankan Apache dan MySQL di XAMPP. Buat database `olshop` di phpMyAdmin, lalu import `application/sql/schema.sql`. Jangan hapus schema/data yang sudah ada. Untuk akun DB yang baru, berikan SELECT, INSERT, UPDATE pada `olshop.*` (import schema sebagai administrator).
-2. Sesuaikan koneksi di `application/config/database.php`. Default lokal mengikuti konfigurasi XAMPP: `localhost:3306`, `root`, password kosong, `olshop`. Untuk password sungguhan gunakan environment variable `OLSHOP_DB_PASSWORD` pada server atau override config lokal yang diabaikan Git; jangan commit password. Variabel opsional lain: `OLSHOP_DB_HOST`, `OLSHOP_DB_PORT`, `OLSHOP_DB_USER`, `OLSHOP_DB_NAME`. App memerlukan PDO MySQL walaupun konfigurasi CI `dbdriver` masih `mysqli`.
+2. Sesuaikan koneksi di `application/config/database.php`. Default lokal mengikuti konfigurasi XAMPP: `localhost:3306`, `root`, password kosong, `olshop`. Untuk password sungguhan gunakan environment variable `POS_DB_PASSWORD` pada server atau override config lokal yang diabaikan Git; jangan commit password. Variabel opsional lain: `POS_DB_HOST`, `POS_DB_PORT`, `POS_DB_USER`, `POS_DB_NAME`. App memerlukan PDO MySQL walaupun konfigurasi CI `dbdriver` masih `mysqli`.
 3. Di terminal VS Code, buat akun (cukup sekali per username):
 
    ```powershell

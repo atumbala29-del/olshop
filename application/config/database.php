@@ -6,11 +6,11 @@ $query_builder = TRUE;
 
 $db['default'] = array(
     'dsn' => '',
-    'hostname' => getenv('OLSHOP_DB_HOST') ?: 'localhost',
-    'port' => getenv('OLSHOP_DB_PORT') ?: 3306,
-    'username' => getenv('OLSHOP_DB_USER') ?: 'root',
-    'password' => getenv('OLSHOP_DB_PASSWORD') === false ? '' : getenv('OLSHOP_DB_PASSWORD'),
-    'database' => getenv('OLSHOP_DB_NAME') ?: 'olshop',
+    'hostname' => getenv('POS_DB_HOST') ?: 'localhost',
+    'port' => getenv('POS_DB_PORT') ?: 3306,
+    'username' => getenv('POS_DB_USER') ?: 'root',
+    'password' => getenv('POS_DB_PASSWORD') === false ? '' : getenv('POS_DB_PASSWORD'),
+    'database' => getenv('POS_DB_NAME') ?: 'olshop',
     'dbdriver' => 'mysqli',
     'dbprefix' => '',
     'pconnect' => FALSE,
