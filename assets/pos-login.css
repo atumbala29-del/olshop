@@ -1,17 +1,20 @@
-/* Modern Login Page - POS Retail System */
-/* Inspired by modern SaaS login pages */
+/* Professional Enterprise Login Page - POS System */
+/* Inspired by: Salesforce, Microsoft, SAP, Oracle */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {
-    --primary: #4F46E5;
-    --primary-dark: #4338CA;
-    --primary-light: #6366F1;
-    --bg-gradient-start: #0F172A;
-    --bg-gradient-end: #1E293B;
-    --accent-pink: #EC4899;
-    --accent-purple: #8B5CF6;
-    --accent-cyan: #06B6D4;
+    --primary: #0F62FE;
+    --primary-hover: #0353E9;
+    --primary-dark: #002D9C;
+    --text-primary: #161616;
+    --text-secondary: #525252;
+    --bg-gray: #F4F4F4;
+    --border-subtle: #E0E0E0;
+    --border-strong: #C6C6C6;
+    --success: #24A148;
+    --error: #DA1E28;
+    --white: #FFFFFF;
 }
 
 .login-page {
@@ -19,13 +22,13 @@
     place-items: center;
     min-height: 100vh;
     padding: 24px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #F4F4F4 0%, #E8E8E8 100%);
     position: relative;
     overflow: hidden;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 }
 
-/* Animated geometric background patterns */
+/* Subtle grid pattern background */
 .login-page::before {
     content: '';
     position: absolute;
@@ -34,102 +37,44 @@
     right: 0;
     bottom: 0;
     background-image:
-        radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 20%),
-        radial-gradient(circle at 90% 80%, rgba(255, 255, 255, 0.06) 0%, transparent 20%),
-        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.04) 0%, transparent 30%);
-    animation: backgroundPulse 10s ease-in-out infinite;
+        linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px);
+    background-size: 50px 50px;
     pointer-events: none;
 }
 
-@keyframes backgroundPulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.7; }
-}
-
-/* Floating particles effect */
+/* Decorative geometric shapes - subtle corporate style */
 .login-page::after {
     content: '';
     position: absolute;
-    width: 100%;
-    height: 100%;
-    background-image:
-        url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='2' fill='white' fill-opacity='0.1'/%3E%3C/svg%3E");
-    animation: particleFloat 20s linear infinite;
+    top: -10%;
+    right: -5%;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(15, 98, 254, 0.08) 0%, transparent 70%);
+    border-radius: 50%;
     pointer-events: none;
 }
 
-@keyframes particleFloat {
-    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-    100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
-}
-
-/* Login Card */
+/* Login Card - Enterprise Clean Design */
 .signin {
-    width: min(100%, 450px);
-    padding: 48px 40px;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(20px) saturate(180%);
-    border-radius: 32px;
+    width: min(100%, 480px);
+    padding: 56px 48px;
+    background: var(--white);
+    border-radius: 8px;
     box-shadow:
-        0 50px 100px rgba(0, 0, 0, 0.3),
-        0 0 1px rgba(255, 255, 255, 0.5) inset,
-        0 1px 0 rgba(255, 255, 255, 0.9) inset;
+        0 2px 8px rgba(0, 0, 0, 0.08),
+        0 1px 4px rgba(0, 0, 0, 0.04);
     position: relative;
     z-index: 1;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    animation: slideUpFadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-    transform-style: preserve-3d;
+    border: 1px solid var(--border-subtle);
+    animation: fadeIn 0.4s ease-out;
 }
 
-@keyframes slideUpFadeIn {
+@keyframes fadeIn {
     from {
         opacity: 0;
-        transform: translateY(50px) scale(0.95);
-        filter: blur(10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-        filter: blur(0);
-    }
-}
-
-/* Decorative glow effect */
-.signin::before {
-    content: '';
-    position: absolute;
-    inset: -2px;
-    background: linear-gradient(135deg, #667eea, #764ba2, #f093fb);
-    border-radius: 32px;
-    z-index: -1;
-    opacity: 0;
-    transition: opacity 0.5s ease;
-}
-
-.signin:hover::before {
-    opacity: 0.6;
-    animation: glowPulse 2s ease-in-out infinite;
-}
-
-@keyframes glowPulse {
-    0%, 100% { filter: blur(20px); opacity: 0.6; }
-    50% { filter: blur(30px); opacity: 0.8; }
-}
-
-/* Brand Section */
-.signin .brand {
-    justify-content: center;
-    margin-bottom: 16px;
-    font-size: 28px;
-    font-weight: 800;
-    animation: fadeInDown 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s backwards;
-    letter-spacing: -0.5px;
-}
-
-@keyframes fadeInDown {
-    from {
-        opacity: 0;
-        transform: translateY(-30px);
+        transform: translateY(20px);
     }
     to {
         opacity: 1;
@@ -137,300 +82,202 @@
     }
 }
 
+/* Professional Brand Section */
+.signin .brand {
+    justify-content: center;
+    margin-bottom: 24px;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.2px;
+}
+
 .signin .brand-icon {
-    width: 64px;
-    height: 64px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    width: 56px;
+    height: 56px;
+    background: var(--primary);
     color: white;
-    border-radius: 20px;
-    font-size: 36px;
-    font-weight: 900;
-    box-shadow:
-        0 20px 40px rgba(102, 126, 234, 0.4),
-        0 0 0 4px rgba(255, 255, 255, 0.5),
-        0 0 0 8px rgba(102, 126, 234, 0.1);
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.3s ease;
+    border-radius: 8px;
+    font-size: 28px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(15, 98, 254, 0.2);
+    transition: transform 0.2s ease;
 }
 
 .signin .brand-icon:hover {
-    transform: scale(1.05) rotate(5deg);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(15, 98, 254, 0.25);
 }
 
-/* Shimmer effect on icon */
-.signin .brand-icon::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    background: linear-gradient(
-        45deg,
-        transparent 30%,
-        rgba(255, 255, 255, 0.4) 50%,
-        transparent 70%
-    );
-    animation: shimmer 3s infinite;
-}
-
-@keyframes shimmer {
-    0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
-    100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
-}
-
-/* Heading */
+/* Typography - Corporate Style */
 .signin h1 {
     text-align: center;
-    color: #1e293b;
-    font-size: 36px;
-    font-weight: 900;
-    letter-spacing: -1.5px;
+    color: var(--text-primary);
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
     margin: 24px 0 12px;
-    background: linear-gradient(135deg, #1e293b 0%, #475569 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    animation: fadeInDown 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards;
+    line-height: 1.2;
 }
 
 .signin > p:not(.alert) {
     text-align: center;
-    color: #64748b;
+    color: var(--text-secondary);
     font-size: 15px;
-    font-weight: 500;
+    font-weight: 400;
     margin-bottom: 40px;
-    line-height: 1.6;
-    animation: fadeInDown 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.4s backwards;
+    line-height: 1.5;
 }
 
-/* Alert Error */
+/* Professional Error Alert */
 .signin .alert {
     margin-bottom: 32px;
-    padding: 16px 20px;
-    border-radius: 16px;
+    padding: 14px 16px;
+    border-radius: 4px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     line-height: 1.6;
     display: flex;
     align-items: flex-start;
-    gap: 14px;
-    animation: shake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97);
-    border: 2px solid;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-@keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
-    20%, 40%, 60%, 80% { transform: translateX(8px); }
+    gap: 12px;
+    border-left: 4px solid;
 }
 
 .signin .alert::before {
-    content: '⚠️';
-    font-size: 22px;
+    content: '';
+    width: 20px;
+    height: 20px;
     flex-shrink: 0;
-    animation: alertPulse 2s ease-in-out infinite;
-}
-
-@keyframes alertPulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.8; transform: scale(1.15); }
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23DA1E28'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z'/%3E%3C/svg%3E");
+    background-size: contain;
 }
 
 .signin .alert-danger {
-    background: linear-gradient(135deg, #fef2f2 0%, #fff5f5 100%);
-    color: #dc2626;
-    border-color: #fca5a5;
+    background: #FFF1F1;
+    color: var(--error);
+    border-color: var(--error);
 }
 
-/* Form */
+/* Form Layout */
 .signin .stack {
     display: grid;
-    gap: 28px;
-    animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.5s backwards;
-}
-
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(30px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+    gap: 24px;
 }
 
 .signin label {
     display: grid;
-    gap: 10px;
+    gap: 8px;
     font-size: 14px;
-    font-weight: 600;
-    color: #1e293b;
-    position: relative;
+    font-weight: 500;
+    color: var(--text-primary);
 }
 
-/* Animated label indicator */
-.signin label::before {
-    content: '';
-    position: absolute;
-    left: -20px;
-    top: 0;
-    width: 4px;
-    height: 0;
-    background: linear-gradient(180deg, #667eea, #764ba2);
-    border-radius: 999px;
-    transition: height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.signin label:focus-within::before {
-    height: 100%;
-}
-
-/* Input Fields */
+/* Professional Input Fields */
 .signin input {
     width: 100%;
-    padding: 16px 20px;
-    border: 2px solid #e2e8f0;
-    background: #f8fafc;
-    color: #0f172a;
-    border-radius: 16px;
+    padding: 12px 16px;
+    border: 1px solid var(--border-strong);
+    background: var(--white);
+    color: var(--text-primary);
+    border-radius: 4px;
     font-size: 15px;
-    font-weight: 500;
-    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    font-weight: 400;
+    transition: all 0.2s ease;
     font-family: 'Inter', sans-serif;
+    line-height: 1.5;
 }
 
 .signin input::placeholder {
-    color: #94a3b8;
+    color: #A8A8A8;
     font-weight: 400;
 }
 
 .signin input:hover {
-    border-color: #cbd5e1;
-    background: white;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    border-color: #8D8D8D;
 }
 
 .signin input:focus {
     outline: none;
-    border-color: #667eea;
-    background: white;
-    box-shadow:
-        0 0 0 4px rgba(102, 126, 234, 0.1),
-        0 8px 16px rgba(102, 126, 234, 0.1);
-    transform: translateY(-3px);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(15, 98, 254, 0.1);
 }
 
 .signin input:disabled {
-    background: #f1f5f9;
+    background: var(--bg-gray);
     cursor: not-allowed;
     opacity: 0.6;
 }
 
-/* Password Field with Toggle */
+/* Password Toggle */
 .password-field {
     position: relative;
 }
 
 .password-toggle {
     position: absolute;
-    right: 16px;
+    right: 12px;
     top: 50%;
     transform: translateY(-50%);
     background: transparent;
     border: none;
-    padding: 10px;
+    padding: 8px;
     cursor: pointer;
-    color: #64748b;
-    font-size: 20px;
+    color: var(--text-secondary);
+    font-size: 18px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 10px;
+    border-radius: 4px;
     transition: all 0.2s ease;
     z-index: 10;
 }
 
 .password-toggle:hover {
-    background: #f1f5f9;
-    color: #667eea;
-    transform: translateY(-50%) scale(1.1);
-}
-
-.password-toggle:active {
-    transform: translateY(-50%) scale(0.95);
+    background: var(--bg-gray);
+    color: var(--primary);
 }
 
 .password-toggle:focus {
-    outline: 2px solid #667eea;
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
 }
 
 .password-field input {
-    padding-right: 56px;
+    padding-right: 48px;
 }
 
-/* Submit Button */
+/* Enterprise Button Style */
 .signin button[type="submit"] {
-    min-height: 56px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    background-size: 200% 100%;
+    min-height: 48px;
+    background: var(--primary);
     color: white;
     border: none;
-    border-radius: 16px;
-    font-size: 16px;
-    font-weight: 700;
+    border-radius: 4px;
+    font-size: 15px;
+    font-weight: 600;
     cursor: pointer;
-    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: all 0.2s ease;
     position: relative;
     overflow: hidden;
-    margin-top: 16px;
-    box-shadow:
-        0 20px 40px rgba(102, 126, 234, 0.4),
-        0 0 0 1px rgba(255, 255, 255, 0.1) inset;
-    letter-spacing: 0.5px;
-}
-
-.signin button[type="submit"]::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 0;
-    height: 0;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.3);
-    transform: translate(-50%, -50%);
-    transition: width 0.6s ease, height 0.6s ease;
+    margin-top: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    letter-spacing: 0.2px;
 }
 
 .signin button[type="submit"]:hover:not(:disabled) {
-    background-position: 100% 0;
-    transform: translateY(-3px) scale(1.02);
-    box-shadow:
-        0 25px 50px rgba(102, 126, 234, 0.5),
-        0 0 0 1px rgba(255, 255, 255, 0.2) inset;
-}
-
-.signin button[type="submit"]:hover:not(:disabled)::before {
-    width: 400px;
-    height: 400px;
+    background: var(--primary-hover);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    transform: translateY(-1px);
 }
 
 .signin button[type="submit"]:active:not(:disabled) {
-    transform: translateY(-1px) scale(0.98);
-    box-shadow:
-        0 15px 30px rgba(102, 126, 234, 0.4),
-        0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+    transform: translateY(0);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 .signin button[type="submit"]:disabled {
-    background: #cbd5e1;
-    color: #94a3b8;
+    background: var(--border-strong);
+    color: #8D8D8D;
     cursor: not-allowed;
     transform: none;
     box-shadow: none;
@@ -443,13 +290,13 @@
 /* Loading Spinner */
 .spinner {
     display: none;
-    width: 18px;
-    height: 18px;
-    border: 3px solid rgba(255, 255, 255, 0.3);
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
     border-top-color: white;
     border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-    margin-left: 10px;
+    animation: spin 0.6s linear infinite;
+    margin-left: 8px;
     vertical-align: middle;
 }
 
@@ -457,59 +304,59 @@
     to { transform: rotate(360deg); }
 }
 
-/* Footer */
+/* Footer - Professional */
 .login-footer {
     text-align: center;
-    margin-top: 36px;
-    padding-top: 32px;
-    border-top: 2px solid #e2e8f0;
-    animation: fadeIn 1s ease 0.8s backwards;
-}
-
-@keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    margin-top: 32px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border-subtle);
 }
 
 .login-footer p {
-    font-size: 14px;
-    color: #64748b;
-    font-weight: 500;
-    line-height: 1.8;
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-weight: 400;
+    line-height: 1.6;
 }
 
-/* Focus States */
+/* Focus States - Accessibility */
 .signin *:focus-visible {
-    outline: 3px solid #667eea;
-    outline-offset: 3px;
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
-/* Responsive */
-@media (max-width: 480px) {
+/* Responsive Design */
+@media (max-width: 540px) {
     .signin {
-        padding: 36px 28px;
-        border-radius: 28px;
+        padding: 40px 32px;
     }
 
     .signin h1 {
         font-size: 28px;
     }
 
-    .signin .brand-icon {
-        width: 56px;
-        height: 56px;
-        font-size: 32px;
+    .signin button[type="submit"] {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 400px) {
+    .login-page {
+        padding: 16px;
     }
 
-    .signin button[type="submit"] {
-        min-height: 52px;
-        font-size: 15px;
+    .signin {
+        padding: 32px 24px;
+    }
+
+    .signin h1 {
+        font-size: 24px;
     }
 }
 
 /* Smooth transitions */
-.signin * {
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+* {
+    transition: all 0.2s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -519,5 +366,17 @@
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+    }
+}
+
+/* Print styles */
+@media print {
+    .login-page {
+        background: white;
+    }
+
+    .signin {
+        box-shadow: none;
+        border: 1px solid #000;
     }
 }
