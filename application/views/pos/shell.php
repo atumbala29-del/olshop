@@ -25,6 +25,7 @@ $current = $page === 'receipt' ? 'transactions' : $page;
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous">
     <link rel="stylesheet" href="<?= $esc(base_url('assets/pos.css')) ?>">
     <link rel="stylesheet" href="<?= $esc(base_url('assets/pos-workbench.css')) ?>">
+    <link rel="stylesheet" href="<?= $esc(base_url('assets/pos-components.css')) ?>">
     <?php if ($page === 'cashier'): ?><link rel="stylesheet" href="<?= $esc(base_url('assets/pos-register.css')) ?>"><?php endif; ?>
     <?php if ($page === 'login'): ?><link rel="stylesheet" href="<?= $esc(base_url('assets/pos-login.css')) ?>"><?php endif; ?>
     <link rel="stylesheet" href="<?= $esc(base_url('assets/pos-layout.css')) ?>">
