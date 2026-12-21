@@ -26,22 +26,37 @@ $current = $page === 'receipt' ? 'transactions' : $page;
     <link rel="stylesheet" href="<?= $esc(base_url('assets/pos.css')) ?>">
     <link rel="stylesheet" href="<?= $esc(base_url('assets/pos-workbench.css')) ?>">
     <?php if ($page === 'cashier'): ?><link rel="stylesheet" href="<?= $esc(base_url('assets/pos-register.css')) ?>"><?php endif; ?>
+    <?php if ($page === 'login'): ?><link rel="stylesheet" href="<?= $esc(base_url('assets/pos-login.css')) ?>"><?php endif; ?>
     <link rel="stylesheet" href="<?= $esc(base_url('assets/pos-layout.css')) ?>">
     <script src="<?= $esc(base_url('assets/pos.js')) ?>" defer></script>
     <?php if ($actor): ?><script src="<?= $esc(base_url('assets/pos-nav.js')) ?>" defer></script><?php endif; ?>
+    <?php if ($page === 'login'): ?><script src="<?= $esc(base_url('assets/pos-login.js')) ?>" defer></script><?php endif; ?>
 </head>
 <body class="workbench <?= $actor ? 'app-shell unified' : 'login-page' ?><?= $page === 'cashier' ? ' terminal-page' : '' ?>">
 <?php if (!$actor): ?>
-    <main class="panel signin">
-        <div class="brand"><?= $esc($store) ?></div>
+    <main class="signin">
+        <div class="brand">
+            <span class="brand-icon" aria-hidden="true"><?= $esc(mb_strtoupper(mb_substr($store,0,1,'UTF-8'),'UTF-8')) ?></span>
+            <span><?= $esc($store) ?></span>
+        </div>
         <h1>Masuk ke POS</h1>
+        <p>Silakan masuk dengan akun kasir atau admin</p>
         <?php if (isset($error)): ?><p class="alert alert-danger" role="alert"><?= $esc($error) ?></p><?php endif; ?>
-        <form class="stack" method="post" action="<?= $url('pos/login') ?>">
+        <form class="stack" method="post" action="<?= $url('pos/login') ?>" novalidate>
             <?= $token ?>
-            <label>Nama pengguna<input class="form-control" name="username" autocomplete="username" maxlength="60" required></label>
-            <label>Kata sandi<input class="form-control" type="password" name="password" autocomplete="current-password" required></label>
+            <label>
+                Nama pengguna
+                <input class="form-control" name="username" type="text" autocomplete="username" maxlength="60" placeholder="Masukkan username" required autofocus>
+            </label>
+            <label>
+                Kata sandi
+                <input class="form-control" type="password" name="password" autocomplete="current-password" maxlength="72" placeholder="Masukkan password" required>
+            </label>
             <button class="btn btn-primary" type="submit">Masuk</button>
         </form>
+        <div class="login-footer">
+            <p>Butuh akun baru? Hubungi administrator untuk membuat akun kasir.</p>
+        </div>
     </main>
 <?php else: ?>
     <a class="skip" href="#main">Lewati ke konten</a>
