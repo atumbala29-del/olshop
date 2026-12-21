@@ -47,7 +47,7 @@ class Pos_model extends CI_Model {
         return $this->user($u['id']);
     }
     public function create_user($username, $name, $role, $password) {
-        if (!in_array($role, ['admin','cashier'], true) || strlen($password)<12 || strlen($password)>72) throw new DomainException('Role atau panjang password tidak valid (12-72 byte).');
+        if (!in_array($role, ['admin','cashier'], true) || strlen($password)<4 || strlen($password)>8) throw new DomainException('Role atau panjang password tidak valid (4-8 karakter).');
         $this->run('INSERT INTO pos_users(username,name,role,password_hash) VALUES(?,?,?,?)', [self::text($username,60),self::text($name,100),$role,password_hash($password,PASSWORD_DEFAULT)]);
     }
     private function lock_user($id) {
