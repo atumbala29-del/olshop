@@ -50,7 +50,7 @@ $current = $page === 'receipt' ? 'transactions' : $page;
             </label>
             <label>
                 Kata sandi
-                <input class="form-control" type="password" name="password" autocomplete="current-password" maxlength="72" placeholder="Masukkan password" required>
+                <input class="form-control" type="password" name="password" autocomplete="current-password" maxlength="8" placeholder="Masukkan password" required>
             </label>
             <button class="btn btn-primary" type="submit">Masuk</button>
         </form>

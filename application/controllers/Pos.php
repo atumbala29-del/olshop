@@ -74,7 +74,7 @@ class Pos extends CI_Controller {
             $until=(int)$this->session->userdata('pos_login_next');
             $username=$this->input->post('username'); $password=$this->input->post('password');
             if ($until>time()) { $this->render('login',['error'=>'Tunggu beberapa detik sebelum mencoba lagi.']); return; }
-            $u=is_string($username)&&is_string($password)&&strlen($username)<=240&&strlen($password)<=72 ? $this->pos->authenticate(trim($username),$password) : null;
+            $u=is_string($username)&&is_string($password)&&strlen($username)<=240&&strlen($password)<=8 ? $this->pos->authenticate(trim($username),$password) : null;
             if ($u) {
                 $this->session->sess_regenerate(true);
                 $this->session->unset_userdata(['pos_login_next','pos_login_fail']);
