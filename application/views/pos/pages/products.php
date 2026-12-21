@@ -1,12 +1,13 @@
-<header class="page-heading"><div><h1>Produk</h1><p>Kelola nama, SKU, kategori, harga, dan status produk.</p></div><a class="btn btn-primary" href="<?= $url('pos/products') ?>#product-form"><i class="fa-solid fa-plus" aria-hidden="true"></i> Produk baru</a></header>
+<header class="page-heading"><div><h1>Produk</h1><p>Kelola nama, SKU, kategori, harga, dan status produk.</p></div><a class="btn btn-primary" href="<?= $url('pos/products') ?>#product-form"><?= $icon('plus') ?> Produk baru</a></header>
 <section class="work-sheet" aria-labelledby="products-title">
-    <div class="sheet-heading"><h2 id="products-title">Daftar produk</h2><span class="count-label"><?= count($products) ?> produk</span></div>
+    <div class="sheet-heading"><h2 id="products-title">Daftar produk</h2><span class="count-label" id="filter-count" aria-live="polite"><?= count($products) ?> produk</span></div>
+    <?php require dirname(__DIR__).'/stock-filters.php'; ?>
     <div class="table-responsive table-wrap" tabindex="0" role="region" aria-labelledby="products-title">
         <table class="table table-hover align-middle mb-0">
             <thead><tr><th scope="col">Produk</th><th scope="col">SKU / barcode</th><th scope="col">Kategori</th><th scope="col" class="text-end">Harga</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
             <tbody>
             <?php foreach ($products as $p): ?>
-                <tr><td><?= $esc($p['name']) ?></td><td><?= $esc($p['sku']) ?><?php if ($p['barcode']): ?><small><?= $esc($p['barcode']) ?></small><?php endif; ?></td><td><?= $esc($p['category']) ?></td><td class="text-end"><?= $money($p['price']) ?></td><td><span class="pill <?= $p['active']?'good':'' ?>"><?= $p['active']?'Aktif':'Nonaktif' ?></span></td><td><a href="<?= $url('pos/products/'.$p['id']) ?>#product-form" aria-label="Edit <?= $esc($p['name']) ?>">Edit</a></td></tr>
+                <tr <?= $stockAttributes($p) ?>><td><?= $esc($p['name']) ?></td><td><?= $esc($p['sku']) ?><?php if ($p['barcode']): ?><small><?= $esc($p['barcode']) ?></small><?php endif; ?></td><td><?= $esc($p['category']) ?></td><td class="text-end"><?= $money($p['price']) ?></td><td><span class="pill <?= $p['active']?'good':'' ?>"><?= $p['active']?'Aktif':'Nonaktif' ?></span></td><td><a href="<?= $url('pos/products/'.$p['id']) ?>#product-form" aria-label="Edit <?= $esc($p['name']) ?>">Edit</a></td></tr>
             <?php endforeach; ?>
             <?php if (!$products): ?><tr><td colspan="6">Belum ada produk.</td></tr><?php endif; ?>
             </tbody>

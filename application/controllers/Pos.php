@@ -10,7 +10,7 @@ class Pos extends CI_Controller {
         parent::__construct();
         $this->load->helper('url');
         $this->output->set_header('Cache-Control: no-store')->set_header('X-Content-Type-Options: nosniff')
-            ->set_header('Content-Security-Policy: default-src \'self\'; script-src \'self\'; style-src \'self\' https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css; font-src \'self\' https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/webfonts/; img-src \'self\' data:; form-action \'self\'; frame-ancestors \'none\'; base-uri \'none\'');
+            ->set_header('Content-Security-Policy: default-src \'self\'; form-action \'self\'; frame-ancestors \'none\'; base-uri \'none\'');
         try { $this->load->model('Pos_model', 'pos'); }
         catch (Throwable $e) {
             if (is_cli()) { fwrite(STDERR, "Konfigurasi MySQL tidak tersedia atau koneksi gagal. Baca README.md.\n"); exit(1); }
@@ -92,11 +92,14 @@ class Pos extends CI_Controller {
         $this->guard();
         $prefs=$this->preferences();
         $today=new DateTimeImmutable('today');
-        $from=$today->format('Y-m-d H:i:s');
-        $to=$today->modify('+1 day')->format('Y-m-d H:i:s');
-        $data=$this->shop->overview($this->actor,$prefs['low_stock']);
-        $data['stats']=$this->pos->stats($this->actor,$from,$to);
-        $data['recent']=array_slice($this->pos->sales($this->actor,$from,$to),0,5);
+        $span = $this->input->get('span') === '30' ? 30 : 7;
+        $from = $today->modify('-'.($span-1).' days')->format('Y-m-d');
+        $to = $today->modify('+1 day')->format('Y-m-d');
+        $data = $this->pos->reportTotals($this->actor, $from, $to);
+        $data['span'] = $span;
+        $data['stock'] = $this->actor['role']==='admin' ? $this->shop->lowStock($prefs['low_stock']) : [];
+        $data['recent'] = $this->pos->sales($this->actor,$from,$to);
+        $data['bestSellers'] = $this->pos->bestSellers($this->actor,$from,$to);
         $this->render('dashboard',$data);
     }
     public function settings() {
@@ -160,19 +163,44 @@ class Pos extends CI_Controller {
         $this->guard(); $this->post();
         $this->action('pos/shifts',function() { $this->pos->close_shift($this->actor['id'],$this->input->post('cash')); },'Shift ditutup.');
     }
-    private function dayRange() {
-        $day=$this->input->get('day');
-        if ($day===null || $day==='') $day=date('Y-m-d');
+    private function dayRange($field='day', $default=null) {
+        $day=$this->input->get($field);
+        if ($day===null || $day==='') $day=$default ?? date('Y-m-d');
         if (!is_string($day) || !preg_match('/\A\d{4}-\d{2}-\d{2}\z/',$day)) show_error('Tanggal tidak valid.',400);
         $d=DateTimeImmutable::createFromFormat('!Y-m-d',$day);
         if (!$d || $d->format('Y-m-d')!==$day || $day<'2000-01-01' || $day>'2099-12-31') show_error('Tanggal tidak valid.',400);
         $from=$d->format('Y-m-d H:i:s'); $to=$d->modify('+1 day')->format('Y-m-d H:i:s');
         return [$day,$from,$to];
     }
+    private function reportRange() {
+        [$day, $from] = $this->dayRange();
+        [$end, , $to] = $this->dayRange('end', $day);
+        if ($end < $day || (new DateTimeImmutable($from))->diff(new DateTimeImmutable($to))->days > 366) {
+            show_error('Tanggal akhir tidak boleh sebelum tanggal awal. Pilih periode maksimal 366 hari.', 400);
+        }
+        return [$day, $end, $from, $to];
+    }
     public function reports() {
         $this->guard();
-        [$day,$from,$to]=$this->dayRange();
-        $this->render('reports',['day'=>$day,'stats'=>$this->pos->stats($this->actor,$from,$to)]);
+        [$day, $end, $from, $to] = $this->reportRange();
+        $data = $this->pos->reportTotals($this->actor, $from, $to);
+        $data['bestSellers'] = $this->pos->bestSellers($this->actor, $from, $to);
+        $this->render('reports', $data + compact('day', 'end'));
+    }
+    public function report_csv() {
+        $this->guard();
+        [$day, $end, $from, $to] = $this->reportRange();
+        $daily = $this->pos->reportTotals($this->actor, $from, $to)['daily'];
+        $csv = fopen('php://temp', 'w+');
+        fputcsv($csv, ['Tanggal', 'Transaksi', 'Penjualan setelah diskon (Rp)', 'Jumlah retur', 'Nilai retur (Rp)', 'Penjualan bersih (Rp)'], ',', '"', '');
+        foreach ($daily as $date => $row) {
+            fputcsv($csv, [$date, $row['orders'], $row['revenue'], $row['refunds'], $row['refunded'], $row['net']], ',', '"', '');
+        }
+        rewind($csv);
+        $this->output->set_content_type('text/csv', 'utf-8')
+            ->set_header('Content-Disposition: attachment; filename="laporan-'.$day.'_'.$end.'.csv"')
+            ->set_output(stream_get_contents($csv));
+        fclose($csv);
     }
     public function transactions() {
         $this->guard();
@@ -180,8 +208,23 @@ class Pos extends CI_Controller {
         $raw=$this->input->get('invoice');
         $invoice=is_string($raw) ? trim($raw) : '';
         if (($raw!==null && !is_string($raw)) || ($invoice!=='' && !preg_match('/\A(?:INV-)?[0-9]{1,16}\z/i',$invoice))) show_error('Nomor struk tidak valid.',400);
-        $sale=$invoice==='' ? null : $this->pos->receipt((int)preg_replace('/\AINV-/i','',$invoice),$this->actor);
-        $this->render('transactions',['day'=>$day,'invoice'=>$invoice,'sales'=>$invoice==='' ? $this->pos->sales($this->actor,$from,$to) : ($sale ? [$sale] : [])]);
+        $method = $this->input->get('method') ?? '';
+        $status = $this->input->get('status') ?? '';
+        $number = filter_var($this->input->get('p') ?? 1, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1,'max_range'=>1000000]]);
+        if (!$number || !in_array($method,['','cash','qris','card','transfer'],true) || !in_array($status,['','paid','returned'],true)) {
+            show_error('Filter transaksi tidak valid.',400);
+        }
+        if ($invoice!=='') {
+            $sale = $this->pos->receipt((int)preg_replace('/\AINV-/i','',$invoice),$this->actor);
+            $sales = $sale ? [$sale] : [];
+            $method = $status = '';
+            $number = 1;
+        } else {
+            $sales = $this->pos->sales($this->actor,$from,$to,$method,$status,($number-1)*25,26);
+        }
+        $more = count($sales)>25;
+        if ($more) array_pop($sales);
+        $this->render('transactions',compact('day','invoice','method','status','number','more','sales'));
     }
     public function receipt($id=0) {
         $this->guard(); $sale=$this->pos->receipt((int)$id,$this->actor);

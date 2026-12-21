@@ -37,33 +37,9 @@ class Store_model extends CI_Model {
         $update->execute([Pos_model::text($name,100),$id]);
     }
 
-    public function overview($actor,$limit) {
-        $today = new DateTimeImmutable('today');
-        $start = $today->modify('-6 days');
-        $bounds = [$start->format('Y-m-d'),$today->modify('+1 day')->format('Y-m-d')];
-        $admin = $actor['role'] === 'admin';
-        $scope = $admin ? '' : ' AND s.user_id=?';
-        if (!$admin) $bounds[] = $actor['id'];
-        $query = $this->pdo->prepare("SELECT d, SUM(amount) net FROM (
-            SELECT DATE(s.created_at) d, CAST(s.total AS DECIMAL(24,0)) amount
-            FROM pos_sales s WHERE s.created_at>=? AND s.created_at<? $scope
-            UNION ALL
-            SELECT DATE(r.created_at), -CAST(s.total AS DECIMAL(24,0))
-            FROM pos_returns r JOIN pos_sales s ON s.id=r.sale_id
-            WHERE r.created_at>=? AND r.created_at<? $scope
-        ) ledger GROUP BY d");
-        $query->execute(array_merge($bounds,$bounds));
-        $days = [];
-        for ($date=$start; $date <= $today; $date=$date->modify('+1 day')) {
-            $days[$date->format('Y-m-d')] = 0;
-        }
-        foreach ($query as $row) $days[$row['d']] = (int)$row['net'];
-        $stock = [];
-        if ($admin) {
-            $query = $this->pdo->prepare('SELECT name,sku,stock FROM pos_products WHERE active=1 AND stock<=? ORDER BY stock,name,id LIMIT 6');
-            $query->execute([$limit]);
-            $stock = $query->fetchAll();
-        }
-        return ['days'=>$days,'stock'=>$stock];
+    public function lowStock($limit) {
+        $query = $this->pdo->prepare('SELECT id,name,sku,stock FROM pos_products WHERE active=1 AND stock<=? ORDER BY stock,name,id LIMIT 5');
+        $query->execute([$limit]);
+        return $query->fetchAll();
     }
 }

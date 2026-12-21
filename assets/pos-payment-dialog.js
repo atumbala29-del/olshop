@@ -8,9 +8,6 @@
     const empty = find('cart-empty');
     const pay = find('pay');
     const shiftPrompt = find('ticket-shift');
-    const reset = find('reset-cart');
-    // Keep the existing checkout submit listener and form controls intact.
-    if (reset) open.closest('.ticket-footer').after(reset);
 
     function sync() {
         const retry = discount.disabled && !pay.disabled;

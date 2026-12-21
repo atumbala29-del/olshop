@@ -18,7 +18,11 @@ POS satu outlet untuk PC lokal. UI responsif tanpa CDN, barcode/SKU, inventori, 
 
    Password diminta melalui terminal (input terlihat, 12–72 byte); tidak ada akun default. Jika PHP ada di PATH, gunakan `php`.
 4. Buka aplikasi. Jika folder repo `C:\xampp\htdocs\pospro`, buka `http://localhost/pospro/`. Base URL origin-relative mengikuti subfolder, port dan protokol browser tanpa hardcode host. Jika Apache belum digunakan, server alternatif: `php -S 127.0.0.1:8080 dev-router.php` dan buka `http://127.0.0.1:8080/`. Jangan pakai Apache dengan AllowOverride yang menonaktifkan proteksi `.htaccess` untuk application/system.
-5. Login admin, tambah produk dan catat stok awal. Buka shift, lalu gunakan menu Kasir. **F2** fokus ke pencarian; scanner mode keyboard dengan akhiran Enter mencari kecocokan barcode/SKU.
+5. Login admin, tambah produk dan catat stok awal. Buka shift, lalu gunakan menu Kasir. **F2** fokus ke pencarian; scanner mode keyboard dengan akhiran Enter mencari kecocokan barcode/SKU. **F8** membuka pembayaran. **Ctrl+K** mencari menu sesuai hak akses.
+
+**Pesanan tertunda** disimpan di tab browser untuk akun yang aktif, bukan di database. Jangan menutup tab sebelum menyelesaikan pesanan. Stok tidak dicadangkan; saat dilanjutkan, periksa kembali harga dan jumlah barang.
+
+**Laporan** menerima rentang 1–366 hari. CSV berisi ringkasan harian termasuk hari tanpa transaksi. Retur mengurangi penjualan bersih pada tanggal retur dan tetap dikaitkan dengan kasir penjualan awal. Kasir hanya melihat penjualan sendiri, admin melihat seluruh toko.
 
 Jika muncul layar setup/503, cek service/port MySQL, izin akun, `database.php` dan ekstensi PHP. Jika login gagal dengan error DB, pastikan schema diimpor ke database yang dirujuk konfigurasi.
 
@@ -38,6 +42,6 @@ Jika muncul layar setup/503, cek service/port MySQL, izin akun, `database.php` d
 
 ## Batas versi pertama
 
-Schema InnoDB; nominal rupiah integer, stok integer, perubahan stok tercatat, dan transaksi tersimpan tidak diedit dari UI. Akun dibuat via CLI. Retur parsial, integrasi payment gateway, multi-outlet, mode offline/sinkronisasi, dan ekspor belum tersedia. Backup database dengan alat MySQL/MariaDB; file Git bukan backup transaksi.
+Schema InnoDB; nominal rupiah integer, stok integer, perubahan stok tercatat, dan transaksi tersimpan tidak diedit dari UI. Akun dibuat via CLI. Retur parsial, integrasi payment gateway, multi-outlet, dan mode offline/sinkronisasi belum tersedia. Backup database dengan alat MySQL/MariaDB; file Git bukan backup transaksi.
 
 Server bawaan PHP hanya untuk uji lokal. Jangan bind ke `0.0.0.0` atau deploy ke internet dengan konfigurasi ini; CI3 adalah fondasi lama. Sebelum penggunaan produksi, verifikasi runtime dan konkurensi, gunakan server web yang didukung dengan document root terbatas, TLS, konfigurasi sesi yang sesuai dan backup teruji.

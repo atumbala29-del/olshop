@@ -171,14 +171,56 @@ class Pos_model extends CI_Model {
             }
         });
     }
-    public function sales($user,$from,$to) {
-        $where=$user['role']==='admin'?'':' AND s.user_id=?'; $args=[$from,$to]; if ($where) $args[]=$user['id'];
-        return $this->all('SELECT s.*,u.name cashier,r.id return_id FROM pos_sales s JOIN pos_users u ON u.id=s.user_id LEFT JOIN pos_returns r ON r.sale_id=s.id WHERE s.created_at>=? AND s.created_at<?'.$where.' ORDER BY s.id DESC LIMIT 200',$args);
+    public function sales($user, $from, $to, $method='', $status='', $offset=0, $limit=5) {
+        $where = 's.created_at>=? AND s.created_at<?';
+        $args = [$from, $to];
+        if ($user['role']!=='admin') { $where.=' AND s.user_id=?'; $args[]=$user['id']; }
+        if ($method!=='') { $where.=' AND s.method=?'; $args[]=$method; }
+        if ($status==='returned') $where.=' AND r.id IS NOT NULL';
+        if ($status==='paid') $where.=' AND r.id IS NULL';
+        return $this->all('SELECT s.*,u.name cashier,r.id return_id FROM pos_sales s JOIN pos_users u ON u.id=s.user_id
+            LEFT JOIN pos_returns r ON r.sale_id=s.id WHERE '.$where.' ORDER BY s.id DESC LIMIT '.(int)$limit.' OFFSET '.(int)$offset, $args);
     }
-    public function stats($user,$from,$to) {
-        $where=$user['role']==='admin'?'':' AND s.user_id=?'; $args=[$from,$to]; if ($where) $args[]=$user['id'];
-        $sales=$this->one('SELECT COUNT(*) orders,COALESCE(SUM(s.total),0) revenue FROM pos_sales s WHERE s.created_at>=? AND s.created_at<?'.$where,$args);
-        $refund=$this->one('SELECT COUNT(*) refunds,COALESCE(SUM(s.total),0) refunded FROM pos_returns r JOIN pos_sales s ON s.id=r.sale_id WHERE r.created_at>=? AND r.created_at<?'.$where,$args);
-        return array_merge($sales,$refund,['net'=>(int)$sales['revenue']-(int)$refund['refunded']]);
+    public function reportTotals($user, $from, $to) {
+        $scope = $user['role'] === 'admin' ? '' : ' AND s.user_id=?';
+        $args = [$from, $to];
+        if ($scope) $args[] = $user['id'];
+        // A return affects the original cashier's sales on the date of the return.
+        $rows = $this->all("SELECT DATE(s.created_at) AS day, s.method, COUNT(*) AS orders, SUM(s.total) AS revenue, 0 AS refunds, 0 AS refunded
+            FROM pos_sales s WHERE s.created_at>=? AND s.created_at<? $scope
+            GROUP BY DATE(s.created_at), s.method
+            UNION ALL
+            SELECT DATE(r.created_at), s.method, 0, 0, COUNT(*), SUM(s.total)
+            FROM pos_returns r JOIN pos_sales s ON s.id=r.sale_id WHERE r.created_at>=? AND r.created_at<? $scope
+            GROUP BY DATE(r.created_at), s.method", array_merge($args, $args));
+
+        $empty = ['orders'=>0, 'revenue'=>0, 'refunds'=>0, 'refunded'=>0, 'net'=>0];
+        $stats = $empty;
+        $methods = $daily = [];
+        $end = new DateTimeImmutable($to);
+        for ($date = new DateTimeImmutable($from); $date < $end; $date = $date->modify('+1 day')) {
+            $daily[$date->format('Y-m-d')] = $empty;
+        }
+        foreach ($rows as $row) {
+            $methods[$row['method']] ??= $empty;
+            $row['net'] = (int)$row['revenue'] - (int)$row['refunded'];
+            foreach ($empty as $key => $zero) {
+                $stats[$key] += (int)$row[$key];
+                $methods[$row['method']][$key] += (int)$row[$key];
+                $daily[$row['day']][$key] += (int)$row[$key];
+            }
+        }
+        return compact('stats', 'methods', 'daily');
+    }
+    public function bestSellers($user, $from, $to) {
+        $scope = $user['role'] === 'admin' ? '' : ' AND s.user_id=?';
+        $args = [$from, $to];
+        if ($scope) $args[] = $user['id'];
+        return $this->all("SELECT i.name, i.sku, ranked.units FROM (
+            SELECT MAX(item.id) AS latest, SUM(item.qty) AS units
+            FROM pos_sale_items item JOIN pos_sales s ON s.id=item.sale_id
+            WHERE s.created_at>=? AND s.created_at<? $scope
+            GROUP BY item.product_id ORDER BY units DESC, item.product_id LIMIT 5
+        ) ranked JOIN pos_sale_items i ON i.id=ranked.latest ORDER BY ranked.units DESC, i.product_id", $args);
     }
 }

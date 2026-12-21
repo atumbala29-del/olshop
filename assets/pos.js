@@ -10,7 +10,9 @@ const storageKey = user => 'olshop.cart.' + user;
 function stored(user) { try { return JSON.parse(sessionStorage.getItem(storageKey(user)) || 'null'); } catch { return null; } }
 if (receipt) {
     const old = stored(receipt.dataset.user);
-    if (old?.key === receipt.dataset.key) { try { sessionStorage.removeItem(storageKey(receipt.dataset.user)); } catch {} }
+    if (old?.key === receipt.dataset.key) {
+        try { sessionStorage.setItem(storageKey(receipt.dataset.user), JSON.stringify({held:old.held})); } catch {}
+    }
 }
 const register = $('register');
 if (register) {
@@ -22,9 +24,12 @@ if (register) {
     let pending = null;
     const user = register.dataset.user;
     const message = text => { $('cart-status').textContent = text; };
+    function save(value) {
+        try { sessionStorage.setItem(storageKey(user),JSON.stringify(value)); return true; }
+        catch { message('Penyimpanan tab tidak tersedia. Periksa riwayat sebelum mengulang pembayaran.'); return false; }
+    }
     function persist() {
-        try { sessionStorage.setItem(storageKey(user), JSON.stringify({key:form.elements.key.value,items:[...cart.values()],discount:$('discount').value,method:$('method').value,cash:$('cash').value,pending})); }
-        catch { message('Penyimpanan keranjang browser tidak tersedia. Jangan ulangi pembayaran sebelum memeriksa riwayat.'); }
+        return save({key:form.elements.key.value,items:[...cart.values()],discount:$('discount').value,method:$('method').value,cash:$('cash').value,pending,held});
     }
     function currentItems() { return [...cart.values()].map(({id,qty,price})=>({id,qty,price})); }
     function amounts() {
@@ -40,7 +45,24 @@ if (register) {
         const {subtotal,total,tendered,valid,cash} = amounts();
         $('subtotal').textContent = rupiah(subtotal);
         $('total').textContent = rupiah(Math.max(0,total));
+        $('discount').max = String(Math.max(0,subtotal-1));
         $('cash-label').hidden = !cash;
+        $('cash').disabled = !cash || !!pending;
+        const options=$('cash-options');
+        options.hidden=!cash || !!pending;
+        if (options.dataset.total!==String(total)) {
+            options.dataset.total=String(total);
+            options.replaceChildren();
+            const choices=new Set([total,...[10000,50000,100000].map(step=>Math.ceil(total/step)*step)]);
+            for (const value of choices) {
+                if (value<1 || value>1e12) continue;
+                const button=control(value===total?'Uang pas':rupiah(value),'Bayar '+rupiah(value),()=>{
+                    $('cash').value=value;
+                    payment(); persist();
+                });
+                button.className='secondary'; options.append(button);
+            }
+        }
         $('payment-caption').textContent = cash ? (tendered>=total?'Kembalian: '+rupiah(Math.max(0,tendered-total)):'Kurang: '+rupiah(total-tendered)) : 'Pastikan pembayaran diterima sebelum menyimpan.';
         $('pay').disabled=busy || (!pending && (!valid || $('pay').dataset.shift!=='1'));
         $('pay').firstChild.textContent = pending ? 'Ulangi permintaan yang sama ' : 'Simpan pembayaran ';
@@ -50,6 +72,11 @@ if (register) {
     }
     function render() {
         const box=$('cart-items'); box.replaceChildren();
+        if (!cart.size && !pending) {
+            $('discount').value='0';
+            $('cash').value='';
+            $('method').value='cash';
+        }
         $('cart-empty').hidden=cart.size>0;
         $('item-count').textContent=[...cart.values()].reduce((n,p)=>n+p.qty,0)+' item';
         for (const p of cart.values()) {
@@ -63,6 +90,8 @@ if (register) {
             row.append(name,cost,qty,remove); box.append(row);
         }
         for (const id of ['discount','method','cash']) $(id).disabled=!!pending;
+        $('held-count').textContent=held.length;
+        $('hold-cart').hidden=!!pending || !cart.size;
         $('reset-cart').hidden=!pending && !cart.size;
         payment(); persist();
     }
@@ -73,24 +102,63 @@ if (register) {
         if (!p || qty>p.stock || qty>10000 || (!old && cart.size>=100)) { message('Stok atau kapasitas keranjang tidak mencukupi.'); return; }
         cart.set(id,{id,name:p.name,qty,price:p.price}); message(''); render();
     }
-    const reset=document.createElement('button'); reset.type='button'; reset.id='reset-cart'; reset.className='secondary'; reset.textContent='Kosongkan keranjang';
+    const reset=$('reset-cart');
     reset.addEventListener('click',()=>{
         if (!window.confirm(pending?'Periksa riwayat transaksi terlebih dahulu. Jika transaksi sudah tersimpan, jangan buat transaksi baru untuk pembayaran yang sama. Buang keranjang ini?':'Kosongkan keranjang?')) return;
-        try { sessionStorage.removeItem(storageKey(user)); } catch {}
+        if (save({held})) location.reload();
+    });
+    const old=stored(user);
+    let held=Array.isArray(old?.held) ? old.held : [];
+    $('show-held').hidden=false;
+    $('show-held').addEventListener('click',()=>{
+        const list=$('held-list');
+        list.replaceChildren();
+        if (!held.length) list.textContent='Belum ada pesanan tertunda.';
+        for (const order of held) {
+            const row=document.createElement('div');
+            const title=document.createElement('strong');
+            const detail=document.createElement('small');
+            const actions=document.createElement('div');
+            actions.className='actions';
+            title.textContent=order.time+' · '+rupiah(order.total);
+            detail.textContent=order.items.map(p=>p.qty+' × '+p.name).join(', ');
+            const resume=control('Lanjutkan','Lanjutkan '+title.textContent,()=>{
+                const next=held.filter(h=>h!==order);
+                // Replace draft and queue atomically; reload so the catalog is current.
+                if (save({key:order.key,items:order.items,discount:order.discount,held:next})) location.reload();
+                else $('holds').close();
+            },!!pending || busy || !!cart.size);
+            resume.className='primary';
+            const remove=control('Hapus','Hapus '+title.textContent,()=>{
+                if (!window.confirm('Hapus pesanan tertunda ini?')) return;
+                const previous=held;
+                held=held.filter(h=>h!==order);
+                if (!persist()) held=previous;
+                $('held-count').textContent=held.length;
+                $('holds').close();
+            });
+            remove.className='secondary';
+            actions.append(resume,remove);row.append(title,detail,actions);list.append(row);
+        }
+        $('holds').showModal();
+    });
+    $('hold-cart').addEventListener('click',()=>{
+        if (busy || pending || !cart.size || !$('discount').reportValidity()) return;
+        const order={key:form.elements.key.value,items:[...cart.values()],discount:$('discount').value,total:amounts().total,time:new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})};
+        if (!save({held:[...held,order]})) return;
         location.reload();
     });
-    form.after(reset);
-    const old=stored(user);
     if (old && /^[a-f0-9]{32}$/.test(old.key) && Array.isArray(old.items)) {
         form.elements.key.value=old.key;
         pending=old.pending || null;
         for (const p of old.items) {
             if (!p || typeof p.id!=='string' || !Number.isInteger(p.qty)||p.qty<1) continue;
             const fresh=catalog.get(p.id);
+            if (!pending && (!fresh || fresh.price!==p.price || fresh.stock<p.qty)) message('Harga atau stok berubah. Pesanan disesuaikan dengan katalog terbaru. Periksa kembali sebelum membayar.');
             if (pending) cart.set(p.id,p);
             else if (fresh && fresh.stock>0) cart.set(p.id,{id:p.id,name:fresh.name,price:fresh.price,qty:Math.min(p.qty,fresh.stock)});
         }
-        $('discount').value=old.discount??0;
+        $('discount').value=cart.size ? old.discount??0 : 0;
         $('method').value=old.method||'cash';
         $('cash').value=old.cash??'';
         if (pending) message('Permintaan pembayaran sebelumnya belum dikonfirmasi di layar ini. Ulangi permintaan yang sama atau periksa riwayat sebelum mengosongkan keranjang.');
@@ -110,7 +178,11 @@ if (register) {
         const match=[...catalog.values()].find(p=>p.barcode.toLocaleLowerCase('id')===q||p.sku.toLocaleLowerCase('id')===q);
         if(match){change(match.id,1);$('search').value='';filter();}else message('Barcode atau SKU tidak ditemukan.');
     });
-    document.addEventListener('keydown',event=>{if(event.key==='F2'){event.preventDefault();$('search').focus();}});
+    document.addEventListener('keydown',event=>{
+        if (document.querySelector('dialog[open]')) return;
+        if (event.key==='F2') { event.preventDefault(); $('search').focus(); }
+        if (event.key==='F8' && !$('open-payment').hidden) { event.preventDefault(); $('open-payment').click(); }
+    });
     for(const id of ['discount','method','cash']) $(id).addEventListener('input',()=>{payment();persist();});
     form.addEventListener('submit',event=>{
         if(busy || (!pending && (!amounts().valid || $('pay').dataset.shift!=='1'))){event.preventDefault();return;}

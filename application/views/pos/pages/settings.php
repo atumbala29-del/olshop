@@ -11,3 +11,7 @@
         <button type="submit" class="btn btn-primary"<?= $prefs['ready']?'':' disabled' ?>>Simpan pengaturan</button>
     </form>
 </section>
+<aside class="work-sheet account-sheet">
+    <div class="sheet-heading"><h2><?= $icon('printer') ?> Pratinjau struk</h2></div>
+    <div class="receipt"><div class="receipt-head"><h2 id="preview-name"><?= $esc($store) ?></h2><p>BUKTI PEMBAYARAN</p></div><p id="preview-footer" class="receipt-thanks"><?= $esc($prefs['receipt_footer']) ?></p></div>
+</aside>
